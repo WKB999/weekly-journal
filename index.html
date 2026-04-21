@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的周记本</title>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --card: #ffffff;
+      --primary: #3a7d44;
+      --primary-dark: #2d6035;
+      --primary-light: #e8f5e9;
+      --accent: #f4a261;
+      --accent2: #e76f51;
+      --text: #2d2d2d;
+      --text-muted: #888;
+      --border: #e0ddd5;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --radius: 14px;
+      --danger: #e53935;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 1px; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .user-info {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.85rem;
+      background: rgba(255,255,255,0.15);
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+    .user-info .avatar {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem;
+    }
+    .btn-logout {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: background 0.2s;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.3); }
+
+    /* ── Container ── */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    /* ── Tab Bar ── */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 9px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      border: none;
+      background: transparent;
+    }
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(58,125,68,0.3);
+    }
+    .tab.admin-only { display: none; }
+    body.is-admin .tab.admin-only { display: block; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    /* ── Loading / States ── */
+    .loading-overlay {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 60vh; gap: 14px;
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--primary-light);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--text-muted); font-size: 0.9rem; }
+
+    /* ── Today ── */
+    .today-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .today-date { font-size: 1rem; font-weight: 600; color: var(--primary); }
+    .today-weekday { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    .save-status { font-size: 0.75rem; color: var(--text-muted); }
+
+    .mood-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .mood-btn {
+      font-size: 1.5rem; cursor: pointer;
+      border: 2px solid transparent; border-radius: 10px;
+      padding: 3px 7px; background: var(--bg);
+      transition: all 0.15s; line-height: 1;
+    }
+    .mood-btn.selected { border-color: var(--primary); background: var(--primary-light); transform: scale(1.1); }
+
+    .tags-input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .tag-input {
+      flex: 1; padding: 8px 12px;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 0.85rem; outline: none; transition: border 0.2s;
+    }
+    .tag-input:focus { border-color: var(--primary); }
+    .btn-small {
+      padding: 8px 14px; background: var(--primary); color: #fff;
+      border: none; border-radius: 8px; cursor: pointer;
+      font-size: 0.85rem; transition: opacity 0.2s;
+    }
+    .btn-small:hover { opacity: 0.85; }
+
+    .tags-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      background: var(--primary-light); color: var(--primary);
+      font-size: 0.76rem; padding: 3px 10px; border-radius: 20px;
+      cursor: pointer; user-select: none; transition: background 0.15s;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .tag .tag-del { font-size: 0.68rem; opacity: 0.6; }
+    .tag:hover { background: #c8e6c9; }
+
+    .entry-textarea {
+      width: 100%; min-height: 130px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 13px; font-size: 0.93rem; font-family: inherit;
+      resize: vertical; outline: none; transition: border 0.2s;
+      line-height: 1.7; color: var(--text); background: #fafaf8;
+    }
+    .entry-textarea:focus { border-color: var(--primary); background: #fff; }
+    .word-count { text-align: right; font-size: 0.73rem; color: var(--text-muted); margin-top: 5px; }
+
+    .btn-save {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-size: 0.98rem; font-weight: 600;
+      cursor: pointer; margin-top: 4px; transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 1px;
+    }
+    .btn-save:hover { opacity: 0.9; }
+    .btn-save:active { transform: scale(0.98); }
+
+    /* ── Week View ── */
+    .week-nav {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    }
+    .week-label { font-size: 1rem; font-weight: 600; color: var(--primary); text-align: center; flex: 1; }
+    .week-range { font-size: 0.76rem; color: var(--text-muted); text-align: center; }
+    .btn-nav {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1.5px solid var(--border); background: var(--card);
+      cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; color: var(--text);
+    }
+    .btn-nav:hover { background: var(--primary-light); border-color: var(--primary); }
+    .btn-nav:disabled { opacity: 0.3; cursor: default; }
+
+    .week-summary-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    .summary-chip {
+      flex: 1; background: var(--card); border-radius: 10px;
+      padding: 10px 8px; text-align: center; box-shadow: var(--shadow);
+    }
+    .summary-chip .num { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+    .summary-chip .label { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+    .mood-chart {
+      display: flex; align-items: flex-end; justify-content: space-around;
+      height: 75px; gap: 4px; padding: 0 4px;
+    }
+    .mood-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .mood-bar {
+      width: 100%; border-radius: 4px 4px 0 0;
+      background: var(--primary-light); transition: height 0.4s ease;
+      min-height: 4px;
+    }
+    .mood-bar.filled { background: var(--primary); }
+    .mood-bar-emoji { font-size: 0.88rem; line-height: 1; }
+    .mood-bar-day { font-size: 0.63rem; color: var(--text-muted); }
+
+    .ai-summary {
+      background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%);
+      border-left: 3px solid var(--primary);
+      border-radius: 0 10px 10px 0;
+      padding: 13px 15px; margin-bottom: 14px;
+      font-size: 0.87rem; line-height: 1.7; color: #2d5a35;
+    }
+    .ai-summary .ai-label {
+      font-size: 0.7rem; font-weight: 700; color: var(--primary);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;
+    }
+
+    .day-block {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 10px; overflow: hidden;
+    }
+    .day-block-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px; cursor: pointer; user-select: none;
+      border-bottom: 1px solid transparent; transition: background 0.15s;
+    }
+    .day-block-header:hover { background: var(--primary-light); }
+    .day-block-header.has-entry { border-bottom-color: var(--border); }
+    .day-date-info { display: flex; align-items: baseline; gap: 8px; }
+    .day-num { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+    .day-name { font-size: 0.8rem; color: var(--text-muted); }
+    .day-mood-preview { font-size: 1.25rem; }
+    .day-tags-preview { display: flex; gap: 4px; flex-wrap: wrap; }
+    .day-tag-mini {
+      font-size: 0.68rem; background: var(--primary-light);
+      color: var(--primary); padding: 2px 6px; border-radius: 10px;
+    }
+    .day-empty { font-size: 0.8rem; color: var(--text-muted); font-style: italic; }
+    .day-block-body { padding: 12px 16px; display: none; }
+    .day-block-body.open { display: block; }
+    .entry-content { font-size: 0.88rem; line-height: 1.8; white-space: pre-wrap; }
+    .entry-meta { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .entry-time { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* ── History ── */
+    .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .history-grid { grid-template-columns: 1fr; } }
+    .history-week-card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 15px;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+      border: 1.5px solid transparent;
+    }
+    .history-week-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      border-color: var(--primary);
+    }
+    .hw-week { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
+    .hw-range { font-size: 0.86rem; font-weight: 600; color: var(--primary); margin-bottom: 8px; }
+    .hw-stats { display: flex; gap: 10px; font-size: 0.76rem; color: var(--text-muted); }
+    .hw-moods { font-size: 0.96rem; margin-top: 5px; }
+    .empty-history {
+      grid-column: 1/-1; text-align: center;
+      color: var(--text-muted); font-size: 0.88rem; padding: 40px;
+    }
+
+    /* ── Admin ── */
+    .admin-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 600px) { .admin-stat-grid { grid-template-columns: 1fr 1fr; } }
+    .admin-stat {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 16px; text-align: center;
+    }
+    .admin-stat .num { font-size: 2rem; font-weight: 700; color: var(--primary); }
+    .admin-stat .label { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+    .user-card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 12px; overflow: hidden;
+    }
+    .user-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+    .user-card-header:hover { background: var(--bg); }
+    .user-card-info { display: flex; align-items: center; gap: 12px; }
+    .user-avatar-lg {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 700;
+    }
+    .user-name { font-weight: 600; font-size: 0.95rem; }
+    .user-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .user-card-body { padding: 14px 18px; display: none; }
+    .user-card-body.open { display: block; }
+    .entry-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .entry-row:last-child { border-bottom: none; }
+    .entry-date { font-size: 0.75rem; color: var(--text-muted); min-width: 80px; }
+    .entry-mood-mini { font-size: 1rem; }
+    .entry-preview { flex: 1; font-size: 0.82rem; color: var(--text); line-height: 1.5; }
+    .entry-preview .tags { margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }
+
+    /* ── Settings ── */
+    .settings-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 0; border-bottom: 1px solid var(--border);
+    }
+    .settings-item:last-child { border-bottom: none; }
+    .settings-label { font-size: 0.88rem; }
+    .settings-desc { font-size: 0.73rem; color: var(--text-muted); margin-top: 2px; }
+    .btn-danger {
+      padding: 7px 14px; background: #fff0f0; color: var(--danger);
+      border: 1px solid #ffcdd2; border-radius: 8px; cursor: pointer;
+      font-size: 0.83rem; transition: background 0.2s;
+    }
+    .btn-danger:hover { background: #ffebee; }
+    .btn-export {
+      padding: 7px 14px; background: var(--primary-light); color: var(--primary);
+      border: 1px solid #c8e6c9; border-radius: 8px; cursor: pointer;
+      font-size: 0.83rem; transition: background 0.2s;
+    }
+    .btn-export:hover { background: #c8e6c9; }
+    .settings-input {
+      border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 7px 12px; font-size: 0.85rem; outline: none; width: 120px;
+    }
+    .settings-input:focus { border-color: var(--primary); }
+
+    /* ── Auth Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; backdrop-filter: blur(2px);
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: var(--card); border-radius: 18px;
+      width: 380px; max-width: 95vw; padding: 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .modal h2 { text-align: center; margin-bottom: 6px; font-size: 1.3rem; color: var(--primary); }
+    .modal p { text-align: center; color: var(--text-muted); font-size: 0.83rem; margin-bottom: 20px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .form-group input {
+      width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 0.9rem; outline: none;
+      transition: border 0.2s; font-family: inherit;
+    }
+    .form-group input:focus { border-color: var(--primary); }
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-size: 0.98rem;
+      font-weight: 600; cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .modal-switch {
+      text-align: center; margin-top: 14px;
+      font-size: 0.82rem; color: var(--text-muted);
+    }
+    .modal-switch a { color: var(--primary); cursor: pointer; text-decoration: underline; }
+    .modal-error {
+      background: #fff0f0; border: 1px solid #ffcdd2;
+      border-radius: 8px; padding: 10px; font-size: 0.8rem;
+      color: var(--danger); margin-bottom: 12px; text-align: center;
+    }
+    .modal-error.hidden { display: none; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 30px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2d2d2d; color: #fff; padding: 10px 22px;
+      border-radius: 24px; font-size: 0.86rem; opacity: 0;
+      transition: all 0.3s; z-index: 999; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+    @media (max-width: 500px) {
+      header h1 { font-size: 1.05rem; }
+      .container { padding: 12px 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     AUTH MODAL
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <div id="authLogin">
+      <h2>📔 周记本</h2>
+      <p>登录你的账号，同步数据到云端</p>
+      <div class="modal-error hidden" id="loginError"></div>
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="loginUsername" placeholder="输入用户名" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="loginPassword" placeholder="输入密码" autocomplete="current-password" />
+      </div>
+      <button class="btn-primary" id="loginBtn" onclick="handleLogin()">登录</button>
+      <div class="modal-switch">
+        还没有账号？<a onclick="showRegister()">立即注册</a>
+      </div>
+    </div>
+    <div id="authRegister" style="display:none">
+      <h2>📝 注册账号</h2>
+      <p>创建账号，开始你的云端周记之旅</p>
+      <div class="modal-error hidden" id="regError"></div>
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="regUsername" placeholder="3-20位字母或数字" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="regPassword" placeholder="至少6位" autocomplete="new-password" />
+      </div>
+      <div class="form-group">
+        <label>昵称（可选）</label>
+        <input type="text" id="regNickname" placeholder="给自己起个名字" />
+      </div>
+      <button class="btn-primary" id="regBtn" onclick="handleRegister()">注册</button>
+      <div class="modal-switch">
+        已有账号？<a onclick="showLogin()">去登录</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     HEADER
+════════════════════════════════════════ -->
+<header>
+  <div>
+    <h1>📔 我的周记本</h1>
+  </div>
+  <div class="header-right">
+    <div class="user-info" id="userInfo" style="display:none">
+      <div class="avatar" id="userAvatar">?</div>
+      <span id="userNickname">用户</span>
+    </div>
+    <button class="btn-logout" id="logoutBtn" style="display:none" onclick="handleLogout()">退出</button>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════ -->
+<div class="container">
+  <!-- Loading -->
+  <div id="loadingState" class="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text">正在连接云端...</div>
+  </div>
+
+  <!-- Tabs -->
+  <div id="mainApp" style="display:none">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('today')" id="tab-today">✏️ 今日</button>
+      <button class="tab" onclick="switchTab('week')" id="tab-week">📅 本周</button>
+      <button class="tab" onclick="switchTab('history')" id="tab-history">🗂️ 历史</button>
+      <button class="tab admin-only" onclick="switchTab('admin')" id="tab-admin">🔧 管理</button>
+      <button class="tab" onclick="switchTab('settings')" id="tab-settings">⚙️ 设置</button>
+    </div>
+
+    <!-- TODAY -->
+    <div class="section active" id="section-today">
+      <div class="today-header">
+        <div>
+          <div class="today-date" id="todayDate"></div>
+          <div class="today-weekday" id="todayWeekday"></div>
+        </div>
+        <div class="save-status" id="todaySaveStatus"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">今天心情如何？</div>
+        <div class="mood-row" id="moodRow">
+          <span class="mood-btn" data-mood="5" title="超棒">😄</span>
+          <span class="mood-btn" data-mood="4" title="不错">😊</span>
+          <span class="mood-btn" data-mood="3" title="一般">😐</span>
+          <span class="mood-btn" data-mood="2" title="有点低落">😔</span>
+          <span class="mood-btn" data-mood="1" title="很糟">😢</span>
+          <span class="mood-btn" data-mood="0" title="累">😴</span>
+          <span class="mood-btn" data-mood="6" title="兴奋">🤩</span>
+          <span class="mood-btn" data-mood="7" title="焦虑">😰</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">标签 / 关键词</div>
+        <div class="tags-input-row">
+          <input class="tag-input" id="tagInput" placeholder="输入标签后回车添加..." maxlength="15" />
+          <button class="btn-small" onclick="addTag()">添加</button>
+        </div>
+        <div class="tags-list" id="tagsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">今日记录</div>
+        <textarea class="entry-textarea" id="entryTextarea"
+          placeholder="写下今天发生的事、感受、想法……"></textarea>
+        <div class="word-count"><span id="wordCount">0</span> 字</div>
+      </div>
+
+      <button class="btn-save" onclick="saveEntry()">💾 保存今日记录</button>
+    </div>
+
+    <!-- WEEK -->
+    <div class="section" id="section-week">
+      <div class="week-nav">
+        <button class="btn-nav" id="weekPrev" onclick="changeWeek(-1)">‹</button>
+        <div>
+          <div class="week-label" id="weekLabel"></div>
+          <div class="week-range" id="weekRange"></div>
+        </div>
+        <button class="btn-nav" id="weekNext" onclick="changeWeek(1)">›</button>
+      </div>
+
+      <div class="week-summary-bar">
+        <div class="summary-chip"><div class="num" id="wDays">0</div><div class="label">记录天数</div></div>
+        <div class="summary-chip"><div class="num" id="wWords">0</div><div class="label">总字数</div></div>
+        <div class="summary-chip"><div class="num" id="wTags">0</div><div class="label">标签数</div></div>
+        <div class="summary-chip"><div class="num" id="wMoodAvg">-</div><div class="label">平均心情</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">本周心情走势</div>
+        <div class="mood-chart" id="moodChart"></div>
+      </div>
+
+      <div class="ai-summary" id="weekSummaryBox" style="display:none">
+        <div class="ai-label">✨ 本周小结</div>
+        <div id="weekSummaryText"></div>
+      </div>
+
+      <div id="weekDays"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="section" id="section-history">
+      <div class="card-title" style="margin-bottom:12px">所有已记录的周</div>
+      <div class="history-grid" id="historyGrid"></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="section" id="section-admin">
+      <div class="card-title" style="margin-bottom:12px">📊 管理后台</div>
+      <div class="admin-stat-grid" id="adminStats"></div>
+      <div id="adminUsers"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="section" id="section-settings">
+      <div class="card">
+        <div class="card-title">个人设置</div>
+        <div class="settings-item">
+          <div>
+            <div class="settings-label">昵称</div>
+            <div class="settings-desc">显示在周记标题和后台</div>
+          </div>
+          <input class="settings-input" id="nicknameInput" placeholder="我的名字" />
+        </div>
+        <div class="settings-item">
+          <div>
+            <div class="settings-label">每周第一天</div>
+            <div class="settings-desc">周的开始设置</div>
+          </div>
+          <select class="settings-input" id="weekStartSelect" style="width:auto">
+            <option value="1">周一</option>
+            <option value="0">周日</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">数据管理</div>
+        <div class="settings-item">
+          <div>
+            <div class="settings-label">导出我的数据</div>
+            <div class="settings-desc">将我的日记导出为 JSON 文件</div>
+          </div>
+          <button class="btn-export" onclick="exportMyData()">导出 JSON</button>
+        </div>
+        <div class="settings-item">
+          <div>
+            <div class="settings-label">清除我的数据</div>
+            <div class="settings-desc">⚠️ 只清除你自己的日记，不删除账号</div>
+          </div>
+          <button class="btn-danger" onclick="clearMyData()">清除日记</button>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--primary-light);border:1px solid #c8e6c9">
+        <div class="card-title">关于</div>
+        <p style="font-size:0.82rem;line-height:1.8;color:#2d5a35">
+          📔 <strong>我的周记本</strong> — 云端版<br>
+          数据存储在 Supabase 云数据库，跨设备同步。<br>
+          你的数据完全私有，仅你可见。<br>
+          <span style="color:var(--text-muted)">v2.0 云端版</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  SUPABASE INIT
+// ══════════════════════════════════════════
+const SUPABASE_URL = 'https://nlevakwfodzbyvcbjvii.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sZXZha3dmb2R6Ynl2Y2JqdmlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3MDkyMzYsImV4cCI6MjA5MjI4NTIzNn0.rXycY6aVMInCK0DCN38BiLnGecyYTgtvKKMVQlFx9bg';
+
+let supabase = null;
+async function initSupabase() {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+initSupabase();
+
+// ══════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════
+const MOODS = {
+  5:{emoji:'😄',label:'超棒',score:5}, 4:{emoji:'😊',label:'不错',score:4},
+  3:{emoji:'😐',label:'一般',score:3},  2:{emoji:'😔',label:'低落',score:2},
+  1:{emoji:'😢',label:'很糟',score:1},  0:{emoji:'😴',label:'疲惫',score:2},
+  6:{emoji:'🤩',label:'兴奋',score:5},  7:{emoji:'😰',label:'焦虑',score:2},
+};
+const WEEKDAYS = ['周日','周一','周二','周三','周四','周五','周六'];
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let currentUser = null;
+let currentUserMeta = null;
+let cloudEntries = [];
+let isAdmin = false;
+let selectedMood = null;
+let currentTags = [];
+let viewWeekOffset = 0;
+let settings = {};
+
+// ══════════════════════════════════════════
+//  DATE UTILS
+// ══════════════════════════════════════════
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function getWeekStart(d, weekStartDay = 1) {
+  const day = d.getDay();
+  const diff = (day - weekStartDay + 7) % 7;
+  const start = new Date(d); start.setHours(0,0,0,0);
+  start.setDate(d.getDate() - diff);
+  return start;
+}
+function getWeekKey(d, weekStartDay = 1) {
+  return dateKey(getWeekStart(d, weekStartDay));
+}
+function formatDate(d) { return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`; }
+function formatShort(d) { return `${d.getMonth()+1}月${d.getDate()}日`; }
+function getWeekNumber(d) {
+  const firstDay = new Date(d.getFullYear(), 0, 1);
+  const diff = d - firstDay;
+  return Math.ceil((diff / 86400000 + firstDay.getDay() + 1) / 7);
+}
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Simple hash for local password storage (client-side only)
+function simpleHash(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return 'h' + Math.abs(hash).toString(36);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', async () => {
+  settings = JSON.parse(localStorage.getItem('wj_settings') || '{}');
+  applySettings();
+
+  // Check existing session
+  const savedUsername = localStorage.getItem('wj_username');
+  const savedHash = localStorage.getItem('wj_hash');
+
+  if (savedUsername && savedHash) {
+    // Auto login from local creds
+    await autoLogin(savedUsername, savedHash);
+  } else {
+    document.getElementById('authModal').classList.remove('hidden');
+    document.getElementById('loadingState').style.display = 'none';
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveEntry(); }
+    if (e.key === 'Enter' && document.activeElement.id === 'tagInput') addTag();
+  });
+
+  document.getElementById('entryTextarea').addEventListener('input', updateWordCount);
+  document.getElementById('tagInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTag(); });
+  document.getElementById('nicknameInput').addEventListener('change', saveSettingsChange);
+  document.getElementById('weekStartSelect').addEventListener('change', saveSettingsChange);
+  document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+});
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+function showLogin() {
+  document.getElementById('authLogin').style.display = 'block';
+  document.getElementById('authRegister').style.display = 'none';
+}
+function showRegister() {
+  document.getElementById('authLogin').style.display = 'none';
+  document.getElementById('authRegister').style.display = 'block';
+}
+
+async function autoLogin(username, hash) {
+  try {
+    console.log('[自动登录] 开始...');
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('username', username)
+      .eq('password_hash', hash)
+      .single();
+
+    console.log('[自动登录] 结果:', { data, error });
+
+    if (error || !data) {
+      console.log('[自动登录] 失败，显示登录框');
+      showAuthModal();
+      return;
+    }
+
+    currentUser = data;
+    currentUserMeta = { username: data.username, nickname: data.nickname || data.username };
+    isAdmin = (data.username === 'admin' || data.is_admin === true);
+
+    await onLoginSuccess();
+  } catch (e) {
+    console.error('[自动登录] 异常:', e);
+    showAuthModal();
+  }
+}
+
+async function handleLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errorEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+
+  if (!username || !password) { errorEl.textContent = '请输入用户名和密码'; errorEl.classList.remove('hidden'); return; }
+
+  btn.disabled = true; btn.textContent = '登录中...';
+  errorEl.classList.add('hidden');
+
+  try {
+    console.log('[登录] 开始...');
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('username', username)
+      .single();
+
+    console.log('[登录] 查询结果:', { data, error });
+
+    if (error || !data) {
+      if (error?.code === 'PGRST116') {
+        errorEl.textContent = '用户名不存在'; errorEl.classList.remove('hidden');
+      } else {
+        errorEl.textContent = '连接失败：' + (error?.message || '请检查网络'); errorEl.classList.remove('hidden');
+      }
+      btn.disabled = false; btn.textContent = '登录'; return;
+    }
+
+    if (data.password_hash !== simpleHash(password)) {
+      errorEl.textContent = '密码错误'; errorEl.classList.remove('hidden'); btn.disabled = false; btn.textContent = '登录'; return;
+    }
+
+    currentUser = data;
+    currentUserMeta = { username: data.username, nickname: data.nickname || data.username };
+    isAdmin = (data.username === 'admin' || data.is_admin === true);
+
+    // Save session locally
+    localStorage.setItem('wj_username', username);
+    localStorage.setItem('wj_hash', data.password_hash);
+
+    // Update last_login
+    await supabase.from('users').update({ last_login: new Date().toISOString() }).eq('id', data.id);
+
+    btn.textContent = '登录成功!';
+    setTimeout(() => { btn.disabled = false; btn.textContent = '登录'; onLoginSuccess(); }, 600);
+  } catch (e) {
+    console.error('[登录] 异常:', e);
+    errorEl.textContent = '登录失败：' + (e.message || '未知错误，请按F12查看控制台'); errorEl.classList.remove('hidden');
+    btn.disabled = false; btn.textContent = '登录';
+  }
+}
+
+async function handleRegister() {
+  const username = document.getElementById('regUsername').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const nickname = document.getElementById('regNickname').value.trim();
+  const errorEl = document.getElementById('regError');
+  const btn = document.getElementById('regBtn');
+
+  if (!username || username.length < 3) { errorEl.textContent = '用户名至少3位'; errorEl.classList.remove('hidden'); return; }
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) { errorEl.textContent = '用户名只能包含字母、数字、下划线'; errorEl.classList.remove('hidden'); return; }
+  if (!password || password.length < 6) { errorEl.textContent = '密码至少6位'; errorEl.classList.remove('hidden'); return; }
+
+  btn.disabled = true; btn.textContent = '注册中...';
+  errorEl.classList.add('hidden');
+
+  try {
+    console.log('[注册] 开始连接 Supabase...');
+
+    // 先检查用户名是否被注册
+    const { data: existing, error: checkErr } = await supabase.from('users').select('id').eq('username', username).single();
+    console.log('[注册] 检查结果:', { existing, checkErr });
+
+    if (checkErr && checkErr.code !== 'PGRST116') {
+      errorEl.textContent = '连接失败：' + (checkErr.message || '请检查网络'); errorEl.classList.remove('hidden');
+      btn.disabled = false; btn.textContent = '注册'; return;
+    }
+    if (existing) {
+      errorEl.textContent = '用户名已被注册'; errorEl.classList.remove('hidden');
+      btn.disabled = false; btn.textContent = '注册'; return;
+    }
+
+    // 插入新用户
+    console.log('[注册] 插入新用户...');
+    const { data, error } = await supabase.from('users').insert({
+      username,
+      password_hash: simpleHash(password),
+      nickname: nickname || username,
+      is_admin: false
+    }).select().single();
+
+    console.log('[注册] 插入结果:', { data, error });
+
+    if (error) {
+      errorEl.textContent = '注册失败：' + error.message + ' (' + (error.code||'') + ')'; errorEl.classList.remove('hidden');
+      btn.disabled = false; btn.textContent = '注册'; return;
+    }
+
+    currentUser = data;
+    currentUserMeta = { username: data.username, nickname: data.nickname || data.username };
+    isAdmin = false;
+
+    localStorage.setItem('wj_username', username);
+    localStorage.setItem('wj_hash', data.password_hash);
+
+    btn.textContent = '注册成功!';
+    setTimeout(() => { btn.disabled = false; btn.textContent = '注册'; onLoginSuccess(); }, 600);
+  } catch (e) {
+    console.error('[注册] 异常:', e);
+    errorEl.textContent = '注册失败：' + (e.message || '未知错误，请按F12查看控制台'); errorEl.classList.remove('hidden');
+    btn.disabled = false; btn.textContent = '注册';
+  }
+}
+
+async function handleLogout() {
+  localStorage.removeItem('wj_username');
+  localStorage.removeItem('wj_hash');
+  currentUser = null;
+  currentUserMeta = null;
+  cloudEntries = [];
+  isAdmin = false;
+  document.getElementById('userInfo').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('authModal').classList.remove('hidden');
+  showLogin();
+  showToast('已退出登录');
+}
+
+function showAuthModal() {
+  document.getElementById('authModal').classList.remove('hidden');
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'none';
+}
+
+async function onLoginSuccess() {
+  document.getElementById('authModal').classList.add('hidden');
+  document.getElementById('loadingState').style.display = 'flex';
+  document.getElementById('loadingState').querySelector('.loading-text').textContent = '正在加载云端数据...';
+
+  // Update UI
+  const nickname = currentUserMeta.nickname;
+  document.getElementById('userInfo').style.display = 'flex';
+  document.getElementById('userNickname').textContent = nickname;
+  document.getElementById('userAvatar').textContent = nickname[0].toUpperCase();
+  document.getElementById('logoutBtn').style.display = 'block';
+
+  // Admin tab
+  if (isAdmin) document.body.classList.add('is-admin');
+
+  try {
+    // Load data with timeout
+    await Promise.race([
+      loadCloudEntries(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('加载超时，请检查网络连接')), 8000))
+    ]);
+  } catch (e) {
+    console.error('[加载数据] 失败:', e);
+    document.getElementById('loadingState').querySelector('.loading-text').textContent = '⚠️ ' + e.message;
+    return;
+  }
+
+  await loadCloudSettings();
+
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  initToday();
+  updateWordCount();
+  showToast(`👋 欢迎回来，${nickname}！`);
+}
+
+// ══════════════════════════════════════════
+//  CLOUD DATA
+// ══════════════════════════════════════════
+async function loadCloudEntries() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from('entries')
+    .select('*')
+    .eq('user_id', currentUser.id)
+    .order('date_key', { ascending: false });
+
+  if (!error) cloudEntries = data || [];
+}
+
+async function loadCloudSettings() {
+  settings = { ...settings, ...(JSON.parse(localStorage.getItem('wj_settings') || '{}')) };
+  document.getElementById('nicknameInput').value = settings.nickname || currentUserMeta?.nickname || '';
+  document.getElementById('weekStartSelect').value = settings.weekStart || '1';
+}
+
+function saveSettingsChange() {
+  settings.nickname = document.getElementById('nicknameInput').value.trim();
+  settings.weekStart = document.getElementById('weekStartSelect').value;
+  localStorage.setItem('wj_settings', JSON.stringify(settings));
+
+  // Update cloud nickname
+  if (currentUser && settings.nickname) {
+    supabase.from('users').update({ nickname: settings.nickname }).eq('id', currentUser.id);
+    currentUserMeta.nickname = settings.nickname;
+    document.getElementById('userNickname').textContent = settings.nickname;
+    document.getElementById('userAvatar').textContent = settings.nickname[0].toUpperCase();
+  }
+  showToast('设置已保存');
+}
+
+function applySettings() {
+  document.getElementById('weekStartSelect').value = settings.weekStart || '1';
+}
+
+async function saveEntry() {
+  if (!currentUser) { showToast('请先登录'); return; }
+
+  const content = document.getElementById('entryTextarea').value.trim();
+  const now = new Date();
+  const todayK = dateKey(now);
+
+  if (!content && selectedMood === null && currentTags.length === 0) {
+    showToast('请先写点什么或选择心情 😊'); return;
+  }
+
+  const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+
+  const entry = {
+    user_id: currentUser.id,
+    date_key: todayK,
+    content,
+    mood: selectedMood,
+    tags: currentTags,
+    updated_at: now.toISOString()
+  };
+
+  // Upsert
+  const { data, error } = await supabase
+    .from('entries')
+    .upsert(entry, { onConflict: 'user_id,date_key' })
+    .select()
+    .single();
+
+  if (error) { showToast('保存失败：' + error.message); return; }
+
+  // Update local cache
+  const idx = cloudEntries.findIndex(e => e.date_key === todayK);
+  if (idx >= 0) cloudEntries[idx] = data; else cloudEntries.unshift(data);
+
+  document.getElementById('todaySaveStatus').textContent = `已同步 ${timeStr}`;
+  showToast('✅ 已保存到云端');
+}
+
+// ══════════════════════════════════════════
+//  TODAY UI
+// ══════════════════════════════════════════
+function initToday() {
+  const now = new Date();
+  document.getElementById('todayDate').textContent = formatDate(now);
+  document.getElementById('todayWeekday').textContent = WEEKDAYS[now.getDay()];
+
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedMood = parseInt(btn.dataset.mood);
+    });
+  });
+
+  // Load today's entry
+  const todayK = dateKey(now);
+  const todayEntry = cloudEntries.find(e => e.date_key === todayK);
+  if (todayEntry) {
+    document.getElementById('entryTextarea').value = todayEntry.content || '';
+    currentTags = [...(todayEntry.tags || [])];
+    if (todayEntry.mood !== null && todayEntry.mood !== undefined) {
+      selectedMood = todayEntry.mood;
+      document.querySelectorAll('.mood-btn').forEach(b => {
+        if (parseInt(b.dataset.mood) === selectedMood) b.classList.add('selected');
+      });
+    }
+    renderTags();
+    if (todayEntry.updated_at) {
+      const t = new Date(todayEntry.updated_at);
+      document.getElementById('todaySaveStatus').textContent =
+        `已同步 ${t.getHours().toString().padStart(2,'0')}:${t.getMinutes().toString().padStart(2,'0')}`;
+    }
+  }
+}
+
+function addTag() {
+  const input = document.getElementById('tagInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (currentTags.includes(val)) { showToast('标签已存在'); input.value=''; return; }
+  if (currentTags.length >= 10) { showToast('最多10个标签'); return; }
+  currentTags.push(val); renderTags(); input.value = '';
+}
+function removeTag(t) { currentTags = currentTags.filter(x => x !== t); renderTags(); }
+function renderTags() {
+  const el = document.getElementById('tagsList');
+  el.innerHTML = currentTags.map(t =>
+    `<span class="tag" onclick="removeTag('${t.replace(/'/g,"\\'")}')">#${t}<span class="tag-del">✕</span></span>`
+  ).join('');
+}
+function updateWordCount() {
+  document.getElementById('wordCount').textContent =
+    document.getElementById('entryTextarea').value.replace(/\s/g,'').length;
+}
+
+// ══════════════════════════════════════════
+//  WEEK VIEW
+// ══════════════════════════════════════════
+function changeWeek(dir) { viewWeekOffset += dir; renderWeekView(); }
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('section-' + tab).classList.add('active');
+  if (tab === 'week') renderWeekView();
+  if (tab === 'history') renderHistory();
+  if (tab === 'admin') renderAdmin();
+}
+
+function renderWeekView() {
+  const weekStart = parseInt(settings.weekStart || 1);
+  const now = new Date();
+  const thisWeekStart = getWeekStart(now, weekStart);
+  const viewStart = new Date(thisWeekStart);
+  viewStart.setDate(viewStart.getDate() + viewWeekOffset * 7);
+  const viewEnd = new Date(viewStart); viewEnd.setDate(viewEnd.getDate() + 6);
+
+  const weekNum = getWeekNumber(viewStart);
+  document.getElementById('weekLabel').textContent = `${viewStart.getFullYear()} 年 第 ${weekNum} 周`;
+  document.getElementById('weekRange').textContent = `${formatShort(viewStart)} — ${formatShort(viewEnd)}`;
+  document.getElementById('weekNext').disabled = viewWeekOffset >= 0;
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(viewStart); d.setDate(viewStart.getDate() + i);
+    const key = dateKey(d);
+    const entry = cloudEntries.find(e => e.date_key === key) || null;
+    days.push({ date: d, key, entry });
+  }
+
+  const recorded = days.filter(d => d.entry).length;
+  const totalWords = days.reduce((s,d) => s + (d.entry ? (d.entry.content||'').replace(/\s/g,'').length : 0), 0);
+  const allTags = [...new Set(days.flatMap(d => d.entry?.tags || []))];
+  const moodScores = days.filter(d => d.entry && d.entry.mood != null).map(d => MOODS[d.entry.mood]?.score || 3);
+  const avgMood = moodScores.length ? moodScores.reduce((a,b)=>a+b,0)/moodScores.length : null;
+
+  document.getElementById('wDays').textContent = recorded;
+  document.getElementById('wWords').textContent = totalWords;
+  document.getElementById('wTags').textContent = allTags.length;
+  document.getElementById('wMoodAvg').textContent = avgMood ? avgMood.toFixed(1) : '-';
+
+  // Mood chart
+  document.getElementById('moodChart').innerHTML = days.map(d => {
+    const score = d.entry && d.entry.mood != null ? (MOODS[d.entry.mood]?.score || 0) : 0;
+    const pct = score ? Math.round(score / 5 * 100) : 5;
+    const emoji = d.entry && d.entry.mood != null ? (MOODS[d.entry.mood]?.emoji || '') : '';
+    return `<div class="mood-bar-wrap">
+      <div class="mood-bar-emoji">${emoji}</div>
+      <div class="mood-bar ${score?'filled':''}" style="height:${pct}%"></div>
+      <div class="mood-bar-day">${WEEKDAYS[d.date.getDay()]}</div>
+    </div>`;
+  }).join('');
+
+  // Auto summary
+  generateWeekSummary(days);
+
+  // Day blocks
+  document.getElementById('weekDays').innerHTML = days.map((d,i) => {
+    const hasEntry = !!d.entry;
+    const moodEmoji = hasEntry && d.entry.mood != null ? (MOODS[d.entry.mood]?.emoji || '') : '';
+    const tags = hasEntry ? (d.entry.tags||[]) : [];
+    const isToday = dateKey(new Date()) === d.key;
+    return `<div class="day-block">
+      <div class="day-block-header ${hasEntry?'has-entry':''}" onclick="toggleDayBlock(${i})">
+        <div class="day-date-info">
+          <span class="day-num" style="${isToday?'color:var(--accent)':''}">${d.date.getDate()}</span>
+          <span class="day-name">${WEEKDAYS[d.date.getDay()]}${isToday?' 今天':''}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${tags.length ? `<div class="day-tags-preview">${tags.slice(0,3).map(t=>`<span class="day-tag-mini">#${t}</span>`).join('')}${tags.length>3?`<span class="day-tag-mini">+${tags.length-3}</span>`:''}</div>` : ''}
+          ${hasEntry ? `<span class="day-mood-preview">${moodEmoji}</span>` : `<span class="day-empty">暂无记录</span>`}
+        </div>
+      </div>
+      <div class="day-block-body" id="dayBody-${i}">
+        ${hasEntry ? `
+          <div class="entry-content">${escapeHtml(d.entry.content||'(无正文)')}</div>
+          <div class="entry-meta">
+            ${moodEmoji ? `<span>${moodEmoji} ${MOODS[d.entry.mood]?.label}</span>` : ''}
+            ${tags.map(t=>`<span class="tag" style="cursor:default">#${t}</span>`).join('')}
+            ${d.entry.updated_at ? `<span class="entry-time">保存于 ${new Date(d.entry.updated_at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span>` : ''}
+          </div>
+        ` : '<div style="color:var(--text-muted);font-size:0.83rem;font-style:italic">这天还没有记录</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDayBlock(i) {
+  document.getElementById('dayBody-' + i).classList.toggle('open');
+}
+
+function generateWeekSummary(days) {
+  const box = document.getElementById('weekSummaryBox');
+  const textEl = document.getElementById('weekSummaryText');
+  const recorded = days.filter(d => d.entry && d.entry.content);
+  if (!recorded.length) { box.style.display = 'none'; return; }
+
+  const allTags = [...new Set(days.flatMap(d => d.entry?.tags||[]))];
+  const moodScores = days.filter(d=>d.entry&&d.entry.mood!=null).map(d=>MOODS[d.entry.mood]?.score||3);
+  const avgScore = moodScores.length ? moodScores.reduce((a,b)=>a+b,0)/moodScores.length : null;
+  let moodDesc = '';
+  if (avgScore) {
+    if (avgScore >= 4.5) moodDesc = '心情整体相当不错，充满活力 😄';
+    else if (avgScore >= 3.5) moodDesc = '整体心情不错，状态积极 😊';
+    else if (avgScore >= 2.5) moodDesc = '心情平稳，有起有伏 😐';
+    else moodDesc = '这周有些低谷，要好好照顾自己 💙';
+  }
+  const totalWords = recorded.reduce((s,d)=>s+(d.entry.content||'').replace(/\s/g,'').length,0);
+  let summary = `本周共记录了 <strong>${recorded.length} 天</strong>，写下 <strong>${totalWords} 字</strong>。`;
+  if (moodDesc) summary += `<br>${moodDesc}`;
+  if (allTags.length) summary += `<br>本周关键词：${allTags.slice(0,8).map(t=>`<em>#${t}</em>`).join(' ')}`;
+  textEl.innerHTML = summary;
+  box.style.display = 'block';
+}
+
+// ══════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════
+function renderHistory() {
+  const weekStart = parseInt(settings.weekStart || 1);
+  const grid = document.getElementById('historyGrid');
+
+  const weekMap = {};
+  cloudEntries.forEach(entry => {
+    const d = new Date(entry.date_key);
+    const wk = getWeekKey(d, weekStart);
+    if (!weekMap[wk]) weekMap[wk] = [];
+    weekMap[wk].push(entry);
+  });
+
+  const weekKeys = Object.keys(weekMap).sort((a,b) => b.localeCompare(a));
+  if (!weekKeys.length) {
+    grid.innerHTML = `<div class="empty-history">还没有任何记录，快去写第一篇日记吧 📝</div>`;
+    return;
+  }
+
+  grid.innerHTML = weekKeys.map(wk => {
+    const entries = weekMap[wk];
+    const startDate = new Date(wk);
+    const endDate = new Date(startDate); endDate.setDate(endDate.getDate() + 6);
+    const weekNum = getWeekNumber(startDate);
+    const totalWords = entries.reduce((s,e)=>s+(e.content||'').replace(/\s/g,'').length,0);
+    const moods = entries.filter(e=>e.mood!=null).map(e=>MOODS[e.mood]?.emoji||'').join('');
+    const allTags = [...new Set(entries.flatMap(e=>e.tags||[]))];
+    const isCurrentWeek = wk === getWeekKey(new Date(), weekStart);
+
+    return `<div class="history-week-card" onclick="goToWeek('${wk}')">
+      <div class="hw-week">第 ${weekNum} 周${isCurrentWeek?' · 本周':''}</div>
+      <div class="hw-range">${formatShort(startDate)} — ${formatShort(endDate)}</div>
+      <div class="hw-stats">
+        <span>📝 ${entries.length} 天</span>
+        <span>✍️ ${totalWords} 字</span>
+        ${allTags.length ? `<span>🏷️ ${allTags.length}</span>` : ''}
+      </div>
+      <div class="hw-moods">${moods}</div>
+    </div>`;
+  }).join('');
+}
+
+function goToWeek(weekKey) {
+  const weekStart = parseInt(settings.weekStart || 1);
+  const targetStart = new Date(weekKey);
+  const thisWeekStart = getWeekStart(new Date(), weekStart);
+  viewWeekOffset = Math.round((targetStart - thisWeekStart) / (7 * 86400000));
+  switchTab('week');
+}
+
+// ══════════════════════════════════════════
+//  ADMIN
+// ══════════════════════════════════════════
+async function renderAdmin() {
+  if (!isAdmin) { document.getElementById('adminUsers').innerHTML = '<div class="empty-history">无权限访问管理后台</div>'; return; }
+
+  // Stats
+  const { count: totalUsers } = await supabase.from('users').select('*', { count: 'exact', head: true });
+  const { count: totalEntries } = await supabase.from('entries').select('*', { count: 'exact', head: true });
+  const allUsers = await supabase.from('users').select('*').order('created_at', { ascending: false });
+
+  document.getElementById('adminStats').innerHTML = `
+    <div class="admin-stat"><div class="num">${totalUsers || 0}</div><div class="label">注册用户</div></div>
+    <div class="admin-stat"><div class="num">${totalEntries || 0}</div><div class="label">日记总数</div></div>
+    <div class="admin-stat"><div class="num">${allUsers.data?.filter(u=>u.last_login && (Date.now() - new Date(u.last_login) < 86400000*7)).length || 0}</div><div class="label">本周活跃</div></div>
+    <div class="admin-stat"><div class="num">${allUsers.data?.filter(u=>u.last_login && (Date.now() - new Date(u.last_login) < 86400000)).length || 0}</div><div class="label">今日活跃</div></div>
+  `;
+
+  // User list
+  const usersList = allUsers.data || [];
+  if (!usersList.length) {
+    document.getElementById('adminUsers').innerHTML = '<div class="empty-history">暂无用户数据</div>';
+    return;
+  }
+
+  document.getElementById('adminUsers').innerHTML = usersList.map((user, idx) => {
+    const userEntries = cloudEntries.filter(e => e.user_id === user.id);
+    const moodEmojis = userEntries.filter(e=>e.mood!=null).slice(0,7).map(e=>MOODS[e.mood]?.emoji||'');
+    return `<div class="user-card">
+      <div class="user-card-header" onclick="toggleUserCard(${idx})">
+        <div class="user-card-info">
+          <div class="user-avatar-lg">${(user.nickname||user.username)[0].toUpperCase()}</div>
+          <div>
+            <div class="user-name">${escapeHtml(user.nickname || user.username)}</div>
+            <div class="user-meta">@${escapeHtml(user.username)} · ${userEntries.length}篇日记</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:1rem">${moodEmojis.join('')}</span>
+          <span style="font-size:0.75rem;color:var(--text-muted)">点击查看 ›</span>
+        </div>
+      </div>
+      <div class="user-card-body" id="userCard-${idx}">
+        ${userEntries.length === 0 ? '<div style="color:var(--text-muted);font-size:0.83rem;font-style:italic;text-align:center;padding:12px">该用户暂无日记</div>' :
+          userEntries.slice(0, 30).map(e => `
+            <div class="entry-row">
+              <div class="entry-date">${e.date_key}</div>
+              <div class="entry-mood-mini">${e.mood!=null?(MOODS[e.mood]?.emoji||''):''}</div>
+              <div class="entry-preview">
+                <div>${escapeHtml((e.content||'（无正文）').substring(0,80))}${(e.content||'').length>80?'…':''}</div>
+                ${(e.tags||[]).length ? `<div class="tags">${e.tags.map(t=>`<span class="day-tag-mini">#${t}</span>`).join('')}</div>` : ''}
+              </div>
+            </div>
+          `).join('')
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleUserCard(idx) {
+  const body = document.getElementById('userCard-' + idx);
+  if (body) body.classList.toggle('open');
+}
+
+// ══════════════════════════════════════════
+//  DATA EXPORT / CLEAR
+// ══════════════════════════════════════════
+function exportMyData() {
+  const data = {
+    user: currentUserMeta,
+    entries: cloudEntries,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `weekly-journal-${currentUserMeta?.username || 'export'}-${dateKey(new Date())}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  showToast('📥 数据已导出');
+}
+
+async function clearMyData() {
+  if (!confirm('确定要清除你的所有日记吗？\n⚠️ 此操作不可撤销！')) return;
+  if (!confirm('再次确认：删除所有日记数据？')) return;
+  if (!confirm('最后确认！数据将永久删除！')) return;
+
+  const { error } = await supabase.from('entries').delete().eq('user_id', currentUser.id);
+  if (error) { showToast('清除失败：' + error.message); return; }
+  cloudEntries = [];
+  document.getElementById('entryTextarea').value = '';
+  currentTags = []; selectedMood = null;
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  renderTags(); updateWordCount();
+  showToast('所有日记已清除');
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg; toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
